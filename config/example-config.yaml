@@ -1,0 +1,25 @@
+# 华为云基础配置
+huaweicloud:
+  region: cn-north-4
+  project_id: "your-project-id"
+
+# 凭证配置（只读，指向凭证文件）
+auth:
+  credentials_file: "~/.huawei/codearts-skills/credentials.json"
+
+# CodeArts 服务配置
+codearts:
+  req:
+    issue_type: "Story"
+    status_filter: ["New", "In Progress"]
+  repo:
+    default_branch: "main"
+  pipeline:
+    default_trigger: "manual"
+    swr_region: "cn-north-4"
+
+# CCE/CCI 配置
+kubernetes:
+  cce_cluster: "your-cluster-name"
+  cce_namespace: "default"
+  cci_namespace: "your-cci-ns"
