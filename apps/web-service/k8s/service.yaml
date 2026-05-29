@@ -1,0 +1,15 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: codearts-demo-web
+  namespace: default
+  labels:
+    app: codearts-demo-web
+spec:
+  type: LoadBalancer
+  selector:
+    app: codearts-demo-web
+  ports:
+    - port: 80
+      targetPort: 8080
+      protocol: TCP

@@ -1,0 +1,41 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: codearts-demo-web
+  namespace: default
+  labels:
+    app: codearts-demo-web
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: codearts-demo-web
+  template:
+    metadata:
+      labels:
+        app: codearts-demo-web
+    spec:
+      containers:
+        - name: web
+          image: swr.cn-north-4.myhuaweicloud.com/{project}/codearts-demo-web:latest
+          ports:
+            - containerPort: 8080
+          resources:
+            requests:
+              cpu: 100m
+              memory: 128Mi
+            limits:
+              cpu: 500m
+              memory: 512Mi
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: 8080
+            initialDelaySeconds: 10
+            periodSeconds: 10
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 8080
+            initialDelaySeconds: 5
+            periodSeconds: 5
