@@ -1,0 +1,25 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: loadtest-client
+  namespace: default
+spec:
+  template:
+    spec:
+      containers:
+        - name: locust
+          image: swr.cn-north-4.myhuaweicloud.com/{project}/loadtest-client:latest
+          env:
+            - name: TARGET_URL
+              value: "http://codearts-demo-web.default.svc.cluster.local:8080"
+            - name: LOCUST_OPTS
+              value: "--headless -u 50 -r 5 --run-time 30m"
+          resources:
+            requests:
+              cpu: 100m
+              memory: 128Mi
+            limits:
+              cpu: 500m
+              memory: 512Mi
+      restartPolicy: Never
+  backoffLimit: 2
