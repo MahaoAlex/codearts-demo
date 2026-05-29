@@ -1,35 +1,35 @@
 name: codearts-req
-description: 从华为云 CodeArts 软件开发生产线获取需求列表，支持用户选择并返回完整需求描述
+description: Fetch requirement list from Huawei Cloud CodeArts software development pipeline, support user selection and return full requirement description
 version: 1.0.0
 author: alex
 tools:
   - name: list_requirements
-    description: 获取指定项目下的需求列表
+    description: Get requirement list under specified project
     input_schema:
       type: object
       properties:
         project_name:
           type: string
-          description: CodeArts 项目名称
+          description: CodeArts project name
         region:
           type: string
-          description: 华为云区域，默认 cn-north-4
+          description: Huawei Cloud region, default cn-north-4
         limit:
           type: integer
-          description: 获取需求数量上限，默认 20
+          description: Max number of requirements to return, default 20
       required: [project_name]
   - name: get_requirement_detail
-    description: 获取指定需求的完整描述
+    description: Get full description of specified requirement
     input_schema:
       type: object
       properties:
         project_name:
           type: string
-          description: CodeArts 项目名称
+          description: CodeArts project name
         issue_id:
           type: string
-          description: 需求工作项 ID
+          description: Requirement work item ID
         region:
           type: string
-          description: 华为云区域，默认 cn-north-4
+          description: Huawei Cloud region, default cn-north-4
       required: [project_name, issue_id]

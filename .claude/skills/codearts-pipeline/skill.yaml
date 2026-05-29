@@ -1,90 +1,90 @@
 name: codearts-pipeline
-description: 基于 CodeArts Repo 代码仓库，创建 CodeArts Pipeline 流水线，实现编译构建、安全扫描、部署到 CCE 和 CCI
+description: Based on CodeArts Repo code repository, create CodeArts Pipeline CI/CD pipeline, implement compile build, security scan, deploy to CCE and CCI
 version: 1.0.0
 author: alex
 tools:
   - name: create_pipeline
-    description: 创建 CodeArts Pipeline 流水线
+    description: Create CodeArts Pipeline CI/CD pipeline
     input_schema:
       type: object
       properties:
         repo_url:
           type: string
-          description: CodeArts Repo 仓库地址
+          description: CodeArts Repo repository URL
         project_name:
           type: string
-          description: CodeArts 项目名称
+          description: CodeArts project name
         branch:
           type: string
-          description: 代码分支，默认 main
+          description: Code branch, default main
         region:
           type: string
-          description: 华为云区域，默认 cn-north-4
+          description: Huawei Cloud region, default cn-north-4
         cce_cluster:
           type: string
-          description: CCE 集群名称/ID
+          description: CCE cluster name/ID
         cce_namespace:
           type: string
-          description: CCE 命名空间，默认 default
+          description: CCE namespace, default default
         cci_namespace:
           type: string
-          description: CCI 命名空间
+          description: CCI namespace
         trigger_mode:
           type: string
           enum: [manual, webhook, tag, scheduled]
-          description: 触发方式，默认 manual
+          description: Trigger mode, default manual
       required: [repo_url, project_name, cce_cluster, cci_namespace]
   - name: trigger_pipeline
-    description: 触发流水线执行
+    description: Trigger pipeline execution
     input_schema:
       type: object
       properties:
         project_name:
           type: string
-          description: CodeArts 项目名称
+          description: CodeArts project name
         pipeline_id:
           type: string
-          description: 流水线 ID
+          description: Pipeline ID
         branch:
           type: string
-          description: 代码分支，默认 main
+          description: Code branch, default main
         region:
           type: string
-          description: 华为云区域，默认 cn-north-4
+          description: Huawei Cloud region, default cn-north-4
       required: [project_name, pipeline_id]
   - name: get_pipeline_status
-    description: 查询流水线执行状态
+    description: Query pipeline execution status
     input_schema:
       type: object
       properties:
         project_name:
           type: string
-          description: CodeArts 项目名称
+          description: CodeArts project name
         pipeline_id:
           type: string
-          description: 流水线 ID
+          description: Pipeline ID
         run_id:
           type: string
-          description: 执行记录 ID
+          description: Execution record ID
         region:
           type: string
-          description: 华为云区域，默认 cn-north-4
+          description: Huawei Cloud region, default cn-north-4
       required: [project_name, pipeline_id, run_id]
   - name: get_deployment_status
-    description: 获取 CCE 和 CCI 部署状态
+    description: Get CCE and CCI deployment status
     input_schema:
       type: object
       properties:
         cce_cluster:
           type: string
-          description: CCE 集群名称/ID
+          description: CCE cluster name/ID
         cce_namespace:
           type: string
-          description: CCE 命名空间，默认 default
+          description: CCE namespace, default default
         cci_namespace:
           type: string
-          description: CCI 命名空间
+          description: CCI namespace
         region:
           type: string
-          description: 华为云区域，默认 cn-north-4
+          description: Huawei Cloud region, default cn-north-4
       required: [cce_cluster, cci_namespace]

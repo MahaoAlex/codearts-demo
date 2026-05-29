@@ -39,16 +39,16 @@ def list_requirements(project_name: str, region: str = "cn-north-4", limit: int 
         "requirements": [
             {
                 "id": "12345",
-                "title": "实现用户登录功能",
-                "priority": "高",
-                "status": "进行中",
+                "title": "Implement user login feature",
+                "priority": "High",
+                "status": "In Progress",
                 "created_at": "2026-05-20T10:00:00Z",
             },
             {
                 "id": "12346",
-                "title": "实现商品列表展示",
-                "priority": "中",
-                "status": "待处理",
+                "title": "Implement product list display",
+                "priority": "Medium",
+                "status": "Pending",
                 "created_at": "2026-05-21T09:30:00Z",
             },
         ],

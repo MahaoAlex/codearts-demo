@@ -36,15 +36,15 @@ def get_requirement_detail(project_name: str, issue_id: str, region: str = "cn-n
     return {
         "requirement": {
             "id": issue_id,
-            "title": "实现用户登录功能",
-            "description": "作为用户，我希望能够通过用户名和密码登录系统，以便访问个人中心。",
+            "title": "Implement user login feature",
+            "description": "As a user, I want to log in with username and password to access my personal center.",
             "acceptance_criteria": (
-                "1. 支持用户名/密码登录\n"
-                "2. 登录失败3次锁定账户15分钟\n"
-                "3. 支持记住我功能"
+                "1. Support username/password login\n"
+                "2. Lock account for 15 minutes after 3 failed login attempts\n"
+                "3. Support remember me feature"
             ),
-            "priority": "高",
-            "status": "进行中",
+            "priority": "High",
+            "status": "In Progress",
             "created_by": "alex",
             "created_at": "2026-05-20T10:00:00Z",
         }
