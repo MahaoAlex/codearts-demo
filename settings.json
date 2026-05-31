@@ -1,0 +1,17 @@
+{
+    "workbench.layoutControl.enabled": true,
+    "testing.defaultGutterClickAction": "contextMenu",
+    "workbench.activityBar.style": "icon",
+    "workbench.productIconTheme": "codearts.product.icons",
+    "workbench.bottom.activityBar.location": "top",
+    "workbench.panelActivityBar.style": "combination",
+    "workbench.navigationControl.enabled": false,
+    "window.commandCenter": true,
+    "workbench.colorTheme": "CodeArts Light",
+    "debug.toolBarLocation": "floating",
+    "terminal.integrated.env.windows": {
+        "HWCLOUD_ACCESS_KEY": "你的AccessKey",
+        "HWCLOUD_SECRET_KEY": "你的SecretKey",
+        "HWCLOUD_REGION": "cn-north-4"
+    }
+}

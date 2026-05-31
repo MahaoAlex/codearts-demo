@@ -2,11 +2,13 @@
 
 import json
 import sys
-from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+from auth import load_credentials, AuthError
 
-from common.auth import load_credentials, AuthError
+
+def _log(msg: str) -> None:
+    """Print log message to stderr for debugging."""
+    print(f"[GET_DEPLOYMENT_STATUS] {msg}", file=sys.stderr, flush=True)
 
 
 def get_deployment_status(
@@ -26,9 +28,15 @@ def get_deployment_status(
     Returns:
         dict with deployment info or error.
     """
+    _log(
+        f"Starting get_deployment_status: cce_cluster={cce_cluster}, "
+        f"cce_namespace={cce_namespace}, cci_namespace={cci_namespace}, region={region}"
+    )
+
     try:
         creds = load_credentials()
     except AuthError as e:
+        _log(f"Auth error: {e}")
         return {
             "error": {
                 "code": "AUTH_ERROR",
@@ -38,6 +46,7 @@ def get_deployment_status(
         }
 
     # TODO: Replace with actual CCE/CCI API calls
+    _log("Returning mock deployment status")
     return {
         "deployments": {
             "cce": {
@@ -74,10 +83,15 @@ if __name__ == "__main__":
     parser.add_argument("--region", default="cn-north-4")
     args = parser.parse_args()
 
+    _log(
+        f"CLI invoked with: cce_cluster={args.cce_cluster}, "
+        f"cce_namespace={args.cce_namespace}, cci_namespace={args.cci_namespace}, region={args.region}"
+    )
     result = get_deployment_status(
         cce_cluster=args.cce_cluster,
         cce_namespace=args.cce_namespace,
         cci_namespace=args.cci_namespace,
         region=args.region,
     )
+    _log("Outputting result as JSON")
     print(json.dumps(result, ensure_ascii=False, indent=2))

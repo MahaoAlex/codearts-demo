@@ -2,11 +2,13 @@
 
 import json
 import sys
-from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+from auth import load_credentials, AuthError, resolve_project_id, _api_request, _get_pipeline_endpoint
 
-from common.auth import load_credentials, AuthError
+
+def _log(msg: str) -> None:
+    """Print log message to stderr for debugging."""
+    print(f"[GET_PIPELINE_STATUS] {msg}", file=sys.stderr, flush=True)
 
 
 def get_pipeline_status(
@@ -26,9 +28,12 @@ def get_pipeline_status(
     Returns:
         dict with stage statuses or error.
     """
+    _log(f"Starting get_pipeline_status: project_name={project_name}, pipeline_id={pipeline_id}, run_id={run_id}, region={region}")
+
     try:
         creds = load_credentials()
     except AuthError as e:
+        _log(f"Auth error: {e}")
         return {
             "error": {
                 "code": "AUTH_ERROR",
@@ -37,20 +42,78 @@ def get_pipeline_status(
             }
         }
 
-    # TODO: Replace with actual CodeArts Pipeline API call
-    # Endpoint: GET /v1/{project_id}/pipelines/{pipeline_id}/runs/{run_id}
+    try:
+        project_id = resolve_project_id(project_name, creds)
+    except AuthError as e:
+        _log(f"Project resolution error: {e}")
+        return {
+            "error": {
+                "code": "PROJECT_NOT_FOUND",
+                "message": str(e),
+                "retryable": False,
+            }
+        }
+
+    endpoint = _get_pipeline_endpoint(region)
+    url = f"{endpoint}/v5/{project_id}/api/pipelines/{pipeline_id}/pipeline-runs/list"
+    headers = {"Content-Type": "application/json"}
+
+    body = {
+        "offset": 0,
+        "limit": 10,
+        "status": ["COMPLETED", "RUNNING", "FAILED", "CANCELED", "PAUSED", "SUSPEND"],
+    }
+    data = json.dumps(body).encode("utf-8")
+
+    _log(f"Fetching pipeline runs from: {url}")
+    try:
+        result = _api_request(url, headers, method="POST", data=data, creds=creds)
+    except AuthError as e:
+        _log(f"API request error: {e}")
+        return {
+            "error": {
+                "code": "API_ERROR",
+                "message": str(e),
+                "retryable": True,
+            }
+        }
+
+    pipeline_runs = result.get("pipeline_runs", [])
+    _log(f"Found {len(pipeline_runs)} pipeline runs")
+
+    # Find the specific run
+    target_run = None
+    for run in pipeline_runs:
+        if run.get("pipeline_run_id") == run_id:
+            target_run = run
+            break
+
+    if not target_run:
+        _log(f"Run {run_id} not found in recent runs")
+        return {
+            "error": {
+                "code": "RUN_NOT_FOUND",
+                "message": f"Run {run_id} not found",
+                "retryable": False,
+            }
+        }
+
+    status = target_run.get("status", "UNKNOWN")
+    stages = []
+    for stage in target_run.get("stage_status_list", []):
+        stages.append({
+            "name": stage.get("name", ""),
+            "status": stage.get("status", ""),
+            "duration": "",
+        })
+
+    _log(f"Run status: {status}, stages: {len(stages)}")
     return {
         "pipeline": {
             "id": pipeline_id,
             "run_id": run_id,
-            "status": "success",
-            "stages": [
-                {"name": "build", "status": "success", "duration": "2m30s"},
-                {"name": "quality_gate", "status": "success", "duration": "3m15s"},
-                {"name": "containerize", "status": "success", "duration": "4m20s"},
-                {"name": "deploy_cce", "status": "success", "duration": "2m10s"},
-                {"name": "deploy_cci", "status": "success", "duration": "1m45s"},
-            ],
+            "status": status,
+            "stages": stages,
         }
     }
 
@@ -65,10 +128,12 @@ if __name__ == "__main__":
     parser.add_argument("--region", default="cn-north-4")
     args = parser.parse_args()
 
+    _log(f"CLI invoked with: project_name={args.project_name}, pipeline_id={args.pipeline_id}, run_id={args.run_id}, region={args.region}")
     result = get_pipeline_status(
         project_name=args.project_name,
         pipeline_id=args.pipeline_id,
         run_id=args.run_id,
         region=args.region,
     )
+    _log("Outputting result as JSON")
     print(json.dumps(result, ensure_ascii=False, indent=2))

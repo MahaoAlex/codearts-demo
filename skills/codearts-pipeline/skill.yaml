@@ -2,9 +2,27 @@ name: codearts-pipeline
 description: Based on CodeArts Repo code repository, create CodeArts Pipeline CI/CD pipeline, implement compile build, security scan, deploy to CCE and CCI
 version: 1.0.0
 author: alex
+
+# Authentication configuration
+# This skill uses Huawei Cloud AK/SK Signature Authentication (SDK-HMAC-SHA256)
+# Credentials are read exclusively from .credentials file (no env fallback)
+auth:
+  type: aksk
+  required_env:
+    - HWCLOUD_ACCESS_KEY
+    - HWCLOUD_SECRET_KEY
+  optional_env:
+    - HWCLOUD_REGION
+  description: |
+    This skill uses AK/SK signature authentication to call Huawei Cloud APIs.
+    No IAM Token is required. The skill automatically signs each request with SDK-HMAC-SHA256.
+    Credentials are read exclusively from .credentials file in the project root.
+    The skill searches for .credentials starting from the script directory up to 5 parent directories.
+
 tools:
   - name: create_pipeline
-    description: Create CodeArts Pipeline CI/CD pipeline
+    description: Create CodeArts Pipeline from template
+    command: python tools/create_pipeline.py --repo-url {{repo_url}} --project-name {{project_name}} --branch {{branch}} --region {{region}} --cce-cluster {{cce_cluster}} --cce-namespace {{cce_namespace}} --cci-namespace {{cci_namespace}} --trigger-mode {{trigger_mode}} --template-id {{template_id}}
     input_schema:
       type: object
       properties:
@@ -33,9 +51,13 @@ tools:
           type: string
           enum: [manual, webhook, tag, scheduled]
           description: Trigger mode, default manual
+        template_id:
+          type: string
+          description: Pipeline template ID, default Python build container image template
       required: [repo_url, project_name, cce_cluster, cci_namespace]
   - name: trigger_pipeline
     description: Trigger pipeline execution
+    command: python tools/trigger_pipeline.py --project-name {{project_name}} --pipeline-id {{pipeline_id}} --branch {{branch}} --region {{region}}
     input_schema:
       type: object
       properties:
@@ -54,6 +76,7 @@ tools:
       required: [project_name, pipeline_id]
   - name: get_pipeline_status
     description: Query pipeline execution status
+    command: python tools/get_pipeline_status.py --project-name {{project_name}} --pipeline-id {{pipeline_id}} --run-id {{run_id}} --region {{region}}
     input_schema:
       type: object
       properties:
@@ -72,6 +95,7 @@ tools:
       required: [project_name, pipeline_id, run_id]
   - name: get_deployment_status
     description: Get CCE and CCI deployment status
+    command: python tools/get_deployment_status.py --cce-cluster {{cce_cluster}} --cce-namespace {{cce_namespace}} --cci-namespace {{cci_namespace}} --region {{region}}
     input_schema:
       type: object
       properties:

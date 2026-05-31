@@ -4,7 +4,7 @@
 
 **Goal:** 实现两个 Claude Code Skill（`codearts-req` 和 `codearts-pipeline`）以及配套的 Web 服务、压测客户端应用，构建完整的华为云 DevOps 演示链路。
 
-**Architecture:** 采用独立 Skill 组合方式，每个 Skill 包含 `skill.yaml` 元数据和 Python Tool 脚本。应用代码（Web 服务 + 压测客户端）作为独立目录放置，与 Skill 分离。认证统一通过 hcloud CLI 凭证文件读取。
+**Architecture:** 采用独立 Skill 组合方式，每个 Skill 包含 `skill.yaml` 元数据和 Python Tool 脚本。应用代码（Web 服务 + 压测客户端）作为独立目录放置，与 Skill 分离。认证统一通过项目根目录 `.env` 文件或环境变量读取 AK/SK。
 
 **Tech Stack:** Python 3.11, Claude Code Skill 规范, 华为云 CodeArts/CCE/CCI/SWR API
 
@@ -66,9 +66,7 @@
 ```python
 """Shared authentication module for CodeArts Skills."""
 
-import json
 import os
-from datetime import datetime, timezone
 from pathlib import Path
 
 
@@ -78,72 +76,52 @@ class AuthError(Exception):
 
 
 class Credentials:
-    """Huawei Cloud credentials loaded from hcloud CLI cache."""
+    """Huawei Cloud credentials loaded from .env file or environment variables."""
 
-    def __init__(self, token: str, token_type: str, region: str, project_id: str):
-        self.token = token
-        self.token_type = token_type
+    def __init__(self, access_key: str, secret_key: str, region: str):
+        self.access_key = access_key
+        self.secret_key = secret_key
         self.region = region
-        self.project_id = project_id
-
-    @property
-    def auth_header(self) -> dict:
-        return {"Authorization": f"{self.token_type} {self.token}"}
 
 
-def _get_credentials_path() -> Path:
-    """Return the path to the credentials file."""
-    return Path.home() / ".huawei" / "codearts-skills" / "credentials.json"
+def _load_env_file() -> None:
+    """Load environment variables from .env file in project root."""
+    current = Path(__file__).resolve().parent
+    for _ in range(5):
+        candidate = current / ".env"
+        if candidate.exists():
+            with open(candidate, "r", encoding="utf-8") as f:
+                for line in f:
+                    line = line.strip()
+                    if not line or line.startswith("#"):
+                        continue
+                    if "=" in line:
+                        key, value = line.split("=", 1)
+                        key = key.strip()
+                        value = value.strip().strip("'\"\"")
+                        if key and key not in os.environ:
+                            os.environ[key] = value
+            break
+        if current.parent == current:
+            break
+        current = current.parent
 
 
 def load_credentials() -> Credentials:
-    """Load credentials from hcloud CLI cache file.
+    """Load credentials from .env file or environment variables."""
+    _load_env_file()
 
-    Raises:
-        AuthError: If file not found, permission error, or token expired.
-    """
-    creds_path = _get_credentials_path()
+    access_key = os.environ.get("HWCLOUD_ACCESS_KEY", "")
+    secret_key = os.environ.get("HWCLOUD_SECRET_KEY", "")
 
-    if not creds_path.exists():
+    if not access_key or not secret_key:
         raise AuthError(
-            "Credentials file not found. "
-            "Please run 'hcloud auth login' first."
+            "Missing credentials. Please create a .env file with "
+            "HWCLOUD_ACCESS_KEY and HWCLOUD_SECRET_KEY."
         )
 
-    # Check file permissions (should be 600)
-    mode = os.stat(creds_path).st_mode
-    if mode & 0o077:
-        raise AuthError(
-            f"Permission denied: {creds_path} permissions should be 600."
-        )
-
-    with open(creds_path, "r", encoding="utf-8") as f:
-        data = json.load(f)
-
-    creds = data.get("credentials", {})
-    token = creds.get("token", "")
-    token_type = creds.get("token_type", "Bearer")
-    region = creds.get("region", "cn-north-4")
-    project_id = creds.get("project_id", "")
-
-    if not token:
-        raise AuthError("Token not found in credentials file.")
-
-    # Check expiration
-    expires_at_str = creds.get("expires_at", "")
-    if expires_at_str:
-        expires_at = datetime.fromisoformat(expires_at_str.replace("Z", "+00:00"))
-        if datetime.now(timezone.utc) > expires_at:
-            raise AuthError(
-                "Token expired. Please run 'hcloud auth login' to refresh."
-            )
-
-    return Credentials(
-        token=token,
-        token_type=token_type,
-        region=region,
-        project_id=project_id,
-    )
+    region = os.environ.get("HWCLOUD_REGION", "cn-north-4")
+    return Credentials(access_key=access_key, secret_key=secret_key, region=region)
 ```
 
 - [ ] **Step 2: 创建 `common/__init__.py`**
@@ -158,32 +136,11 @@ __all__ = ["load_credentials", "AuthError", "Credentials"]
 
 - [ ] **Step 3: 创建 `config/example-config.yaml`**
 
-```yaml
-# 华为云基础配置
-huaweicloud:
-  region: cn-north-4
-  project_id: "your-project-id"
-
-# 凭证配置（只读，指向凭证文件）
-auth:
-  credentials_file: "~/.huawei/codearts-skills/credentials.json"
-
-# CodeArts 服务配置
-codearts:
-  req:
-    issue_type: "Story"
-    status_filter: ["New", "In Progress"]
-  repo:
-    default_branch: "main"
-  pipeline:
-    default_trigger: "manual"
-    swr_region: "cn-north-4"
-
-# CCE/CCI 配置
-kubernetes:
-  cce_cluster: "your-cluster-name"
-  cce_namespace: "default"
-  cci_namespace: "your-cci-ns"
+```bash
+# .env file in project root (added to .gitignore)
+HWCLOUD_ACCESS_KEY=your-access-key
+HWCLOUD_SECRET_KEY=your-secret-key
+HWCLOUD_REGION=cn-north-4
 ```
 
 - [ ] **Step 4: 创建 `codearts-req/skill.yaml`**
@@ -508,8 +465,13 @@ __all__ = ["list_requirements", "get_requirement_detail"]
 
 ## 认证
 
-本 Skill 读取 `~/.huawei/codearts-skills/credentials.json` 中的 hcloud CLI 凭证。
-请预先执行 `hcloud auth login` 生成凭证文件。
+本 Skill 读取项目根目录 `.env` 文件或环境变量中的 AK/SK：
+
+```bash
+HWCLOUD_ACCESS_KEY=your-access-key
+HWCLOUD_SECRET_KEY=your-secret-key
+HWCLOUD_REGION=cn-north-4
+```
 
 ## 使用示例
 
@@ -917,8 +879,13 @@ __all__ = [
 
 ## 认证
 
-本 Skill 读取 `~/.huawei/codearts-skills/credentials.json` 中的 hcloud CLI 凭证。
-请预先执行 `hcloud auth login` 生成凭证文件。
+本 Skill 读取项目根目录 `.env` 文件或环境变量中的 AK/SK：
+
+```bash
+HWCLOUD_ACCESS_KEY=your-access-key
+HWCLOUD_SECRET_KEY=your-secret-key
+HWCLOUD_REGION=cn-north-4
+```
 
 ## 使用示例
 
@@ -1325,11 +1292,13 @@ docs/
 
 ### 1. 配置认证
 
-```bash
-hcloud auth login
-```
+创建项目根目录 `.env` 文件：
 
-凭证将缓存到 `~/.huawei/codearts-skills/credentials.json`。
+```bash
+HWCLOUD_ACCESS_KEY=your-access-key
+HWCLOUD_SECRET_KEY=your-secret-key
+HWCLOUD_REGION=cn-north-4
+```
 
 ### 2. 使用 Skill
 

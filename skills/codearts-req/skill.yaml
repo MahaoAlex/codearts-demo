@@ -2,9 +2,28 @@ name: codearts-req
 description: Fetch requirement list from Huawei Cloud CodeArts software development pipeline, support user selection and return full requirement description
 version: 1.0.0
 author: alex
+
+# Authentication configuration for CodeArts platform
+# This skill uses Huawei Cloud AK/SK Signature Authentication (SDK-HMAC-SHA256)
+# Credentials are read exclusively from .credentials file (no env fallback)
+# Reference: https://support.huaweicloud.com/api-projectman/projectman_03_0008.html
+auth:
+  type: aksk
+  required_env:
+    - HWCLOUD_ACCESS_KEY
+    - HWCLOUD_SECRET_KEY
+  optional_env:
+    - HWCLOUD_REGION
+  description: |
+    This skill uses AK/SK signature authentication to call CodeArts ProjectMan API.
+    No IAM Token is required. The skill automatically signs each request with SDK-HMAC-SHA256.
+    Credentials are read exclusively from .credentials file in the project root.
+    The skill searches for .credentials starting from the script directory up to 5 parent directories.
+
 tools:
   - name: list_requirements
     description: Get requirement list under specified project
+    command: python tools/list_requirements.py --project-name {{project_name}} --region {{region}} --limit {{limit}}
     input_schema:
       type: object
       properties:
@@ -20,6 +39,7 @@ tools:
       required: [project_name]
   - name: get_requirement_detail
     description: Get full description of specified requirement
+    command: python tools/get_requirement_detail.py --project-name {{project_name}} --issue-id {{issue_id}} --region {{region}}
     input_schema:
       type: object
       properties:

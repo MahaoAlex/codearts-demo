@@ -1,0 +1,55 @@
+name: codearts-cicd
+description: Orchestrate complete CI/CD pipeline for Python project - code check, containerize, deploy to CCE
+version: 1.0.0
+author: alex
+
+tools:
+  - name: run_cicd_pipeline
+    description: Run complete CI/CD pipeline for Python project
+    entry: tools/run_cicd_pipeline.py
+    args:
+      - name: project_name
+        type: string
+        required: true
+        description: CodeArts project name
+      - name: repository_name
+        type: string
+        required: true
+        description: Repository name
+      - name: branch
+        type: string
+        required: false
+        default: main
+        description: Branch to build
+      - name: region
+        type: string
+        required: false
+        default: cn-north-4
+        description: Huawei Cloud region
+      - name: pipeline_name
+        type: string
+        required: false
+        description: Pipeline name (default: {repo}-pipeline)
+      - name: template_id
+        type: string
+        required: false
+        description: Pipeline template ID (default: Python build container image)
+      - name: cce_cluster
+        type: string
+        required: false
+        description: CCE cluster name/ID for deployment
+      - name: cce_namespace
+        type: string
+        required: false
+        default: default
+        description: CCE namespace for deployment
+      - name: no_wait
+        type: boolean
+        required: false
+        default: false
+        description: Do not wait for pipeline completion
+      - name: timeout
+        type: integer
+        required: false
+        default: 30
+        description: Wait timeout in minutes

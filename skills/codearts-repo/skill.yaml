@@ -1,0 +1,92 @@
+name: codearts-repo
+description: Manage CodeArts Repo repositories - create repositories, check creation status, and lookup repository IDs
+version: 1.0.0
+author: alex
+
+tools:
+  - name: create_repository
+    description: Create a new CodeArts Repo repository in a project
+    entry: tools/create_repository.py
+    args:
+      - name: project_name
+        type: string
+        required: true
+        description: CodeArts project name
+      - name: repo_name
+        type: string
+        required: true
+        description: Repository name (1-256 chars)
+      - name: description
+        type: string
+        required: false
+        description: Repository description
+      - name: visibility
+        type: string
+        required: false
+        default: private
+        description: Repository visibility (private or public)
+      - name: region
+        type: string
+        required: false
+        default: cn-north-4
+        description: Huawei Cloud region
+      - name: import_members
+        type: boolean
+        required: false
+        default: false
+        description: Whether to import project members
+      - name: enable_readme
+        type: boolean
+        required: false
+        default: true
+        description: Whether to initialize with README
+
+  - name: get_repository_status
+    description: Check the creation status of a CodeArts repository
+    entry: tools/get_repository_status.py
+    args:
+      - name: repository_uuid
+        type: string
+        required: true
+        description: Repository UUID returned by create_repository
+      - name: region
+        type: string
+        required: false
+        default: cn-north-4
+        description: Huawei Cloud region
+
+  - name: get_repo_id
+    description: Get repository ID by project name and repository name
+    entry: tools/get_repo_id.py
+    args:
+      - name: project_name
+        type: string
+        required: true
+        description: CodeArts project name (auto-resolved to project_id)
+      - name: repository_name
+        type: string
+        required: true
+        description: Repository name
+      - name: region
+        type: string
+        required: false
+        default: cn-north-4
+        description: Huawei Cloud region
+
+  - name: get_repo_clone_url
+    description: Get repository clone URL by project name and repository name
+    entry: tools/get_repo_clone_url.py
+    args:
+      - name: project_name
+        type: string
+        required: true
+        description: CodeArts project name (auto-resolved to project_id)
+      - name: repository_name
+        type: string
+        required: true
+        description: Repository name
+      - name: region
+        type: string
+        required: false
+        default: cn-north-4
+        description: Huawei Cloud region

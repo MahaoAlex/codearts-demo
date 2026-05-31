@@ -9,8 +9,15 @@ Fetch requirement list from Huawei Cloud CodeArts software development pipeline,
 
 ## Authentication
 
-This Skill reads hcloud CLI credentials from `~/.huawei/codearts-skills/credentials.json`.
-Please run `hcloud auth login` first to generate the credentials file.
+This Skill reads credentials from a `.env` file in the project root or environment variables:
+
+```bash
+HWCLOUD_ACCESS_KEY=your-access-key
+HWCLOUD_SECRET_KEY=your-secret-key
+HWCLOUD_REGION=cn-north-4
+```
+
+Create a `.env` file in your project root with the above variables.
 
 ## Usage Example
 

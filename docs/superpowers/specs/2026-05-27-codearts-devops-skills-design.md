@@ -396,118 +396,80 @@ author: alex
 
 ### 4.1 认证架构
 
-采用 **hcloud CLI 凭证文件** 作为唯一认证来源：
+采用 **项目根目录 `.env` 文件** 或 **环境变量** 作为认证来源：
 
 ```
 ┌─────────────────────────────────────────────────────────────┐
 │                    认证方式                                   │
 ├─────────────────────────────────────────────────────────────┤
-│  唯一方式：hcloud CLI 凭证缓存文件                           │
-│  ├── 位置：~/.huawei/codearts-skills/credentials.json        │
-│  ├── 内容：加密存储的临时 Token                               │
-│  └── 生成：由 hcloud CLI 预先写入                             │
+│  方式1：项目根目录 .env 文件                                 │
+│  ├── 位置：{project-root}/.env                               │
+│  ├── 内容：明文存储的 AK/SK                                   │
+│  └── 格式：KEY=VALUE                                          │
+├─────────────────────────────────────────────────────────────┤
+│  方式2：环境变量（fallback）                                  │
+│  ├── HWCLOUD_ACCESS_KEY                                      │
+│  ├── HWCLOUD_SECRET_KEY                                      │
+│  └── HWCLOUD_REGION                                          │
 └─────────────────────────────────────────────────────────────┘
 ```
 
-**禁止的方式**：
-- 不再支持直接输入 IAM 用户名/密码
-- 不再支持直接输入 AK/SK
-- 不再支持环境变量传递密码/SK
+**优先级**：`.env` 文件 > 环境变量
 
-### 4.2 凭证文件生成方式
+### 4.2 .env 文件格式
 
-凭证文件由**外部安全工具**预先生成，Skill 只读取不写入：
+**文件位置**：项目根目录 `.env`（已加入 `.gitignore`，不会提交到仓库）
 
-| 生成方式 | 说明 | 适用场景 |
-|----------|------|----------|
-| **hcloud CLI 登录** | 执行 `hcloud auth login` 后自动写入 | 本地开发 |
-| **企业 SSO 工具** | 企业统一认证工具生成 | 企业环境 |
-| **手动配置（管理员）** | 管理员使用加密工具生成 | 服务器/CI |
-
-### 4.3 凭证文件格式
-
-**文件位置**：`~/.huawei/codearts-skills/credentials.json`
-
-```json
-{
-  "version": "1.0",
-  "created_at": "2026-05-27T10:00:00Z",
-  "credentials": {
-    "token": "encrypted:xxxxxxxxx",
-    "token_type": "Bearer",
-    "expires_at": "2026-05-28T10:00:00Z",
-    "region": "cn-north-4",
-    "project_id": "your-project-id"
-  }
-}
+```bash
+# Huawei Cloud Credentials
+HWCLOUD_ACCESS_KEY=your-access-key
+HWCLOUD_SECRET_KEY=your-secret-key
+HWCLOUD_REGION=cn-north-4
 ```
 
 **安全要求**：
-- 文件权限：`600`（仅所有者可读写）
-- Token 加密：使用 AES-256 加密存储
-- 过期检查：Skill 读取时检查 `expires_at`，过期则报错提示重新生成
+- `.env` 文件已加入 `.gitignore`，避免提交到 Git 仓库
+- 不要将 `.env` 文件上传到任何公开或私有代码仓库
+- 定期轮换 AK/SK
 
-### 4.4 Skill 配置 Schema
+### 4.3 环境变量方式
 
-**配置文件位置**：`~/.huawei/codearts-skills/config.yaml`
+如果 `.env` 文件不存在，Skill 会尝试从环境变量读取：
 
-```yaml
-# 华为云基础配置
-huaweicloud:
-  region: cn-north-4           # 默认区域，可被凭证文件覆盖
-  project_id: "your-project-id" # 项目 ID，可被凭证文件覆盖
+| 变量名 | 必填 | 说明 |
+|--------|------|------|
+| `HWCLOUD_ACCESS_KEY` | 是 | 华为云 Access Key |
+| `HWCLOUD_SECRET_KEY` | 是 | 华为云 Secret Key |
+| `HWCLOUD_REGION` | 否 | 华为云区域，默认 `cn-north-4` |
 
-# 凭证配置（只读，指向凭证文件）
-auth:
-  credentials_file: "~/.huawei/codearts-skills/credentials.json"
-
-# CodeArts 服务配置
-codearts:
-  req:
-    issue_type: "Story"
-    status_filter: ["New", "In Progress"]
-  repo:
-    default_branch: "main"
-  pipeline:
-    default_trigger: "manual"
-    swr_region: "cn-north-4"
-
-# CCE/CCI 配置
-kubernetes:
-  cce_cluster: "your-cluster-name"
-  cce_namespace: "default"
-  cci_namespace: "your-cci-ns"
-```
-
-### 4.5 认证流程
+### 4.4 认证流程
 
 ```
 ┌─────────────┐     ┌─────────────────┐     ┌─────────────────┐
-│  Skill 启动  │────▶│ 读取凭证文件    │────▶│ 检查 Token 状态 │
-│             │     │ credentials.json│     │                 │
+│  Skill 启动  │────▶│ 读取 .env 文件  │────▶│ 环境变量 fallback│
+│             │     │                 │     │                 │
 └─────────────┘     └─────────────────┘     └────────┬────────┘
                                                      │
                               ┌──────────────────────┘
                               │
                     ┌─────────┴─────────┐
                     ▼                   ▼
-              Token 有效            Token 过期/无效
+              找到凭证              未找到凭证
                     │                   │
                     ▼                   ▼
             ┌──────────────┐    ┌─────────────────┐
-            │ 使用 Token    │    │ 报错提示用户    │
-            │ 调用 API      │    │ 重新生成凭证文件 │
+            │ 使用 AK/SK    │    │ 报错提示用户    │
+            │ 签名调用 API  │    │ 创建 .env 文件  │
             └──────────────┘    └─────────────────┘
 ```
 
-### 4.6 错误处理
+### 4.5 错误处理
 
 | 错误场景 | 错误信息 | 处理建议 |
 |----------|----------|----------|
-| 凭证文件不存在 | `Credentials file not found` | 提示执行 `hcloud auth login` 或联系管理员 |
-| 凭证文件权限错误 | `Permission denied` | 提示检查文件权限应为 600 |
-| Token 过期 | `Token expired` | 提示重新生成凭证文件 |
-| Token 解密失败 | `Failed to decrypt token` | 提示凭证文件损坏，重新生成 |
+| 凭证不存在 | `Missing credentials` | 提示创建 `.env` 文件或设置环境变量 |
+| AK/SK 错误 | `API error 401/403` | 检查 AK/SK 是否正确，是否有对应服务权限 |
+| 签名错误 | `API error 400` | 检查系统时间是否准确（签名依赖时间戳） |
 
 ---
 
@@ -613,8 +575,8 @@ kubernetes:
 
 | 错误码 | 场景 | 用户提示 |
 |--------|------|----------|
-| `AUTH_TOKEN_EXPIRED` | Token 过期 | "凭证已过期，请执行 `hcloud auth login` 重新登录" |
-| `AUTH_FILE_NOT_FOUND` | 凭证文件不存在 | "未找到凭证文件，请先执行 `hcloud auth login`" |
+| `AUTH_CREDENTIALS_MISSING` | 凭证缺失 | "未找到凭证，请创建 `.env` 文件或设置环境变量" |
+| `AUTH_AKSK_INVALID` | AK/SK 无效 | "Access Key 或 Secret Key 错误，请检查凭证" |
 | `PROJECT_NOT_FOUND` | 项目不存在 | "项目 '{name}' 不存在，请检查项目名称或区域设置" |
 | `REQ_LIST_EMPTY` | 需求列表为空 | "项目 '{name}' 中没有符合条件的需求" |
 | `PIPELINE_CREATE_FAILED` | 流水线创建失败 | "流水线创建失败：{detail}，请检查项目权限" |
@@ -1112,7 +1074,7 @@ spec:
 | 层级 | 技术/服务 | 说明 |
 |------|-----------|------|
 | Skill 框架 | Claude Code Skill | 标准 Skill 格式，码道加载执行 |
-| 认证 | hcloud CLI + IAM Token | 凭证文件加密存储 |
+| 认证 | .env 文件 / 环境变量 + AK/SK | 明文存储，已加入 .gitignore |
 | 需求管理 | CodeArts Req | 华为云需求管理系统 |
 | 代码托管 | CodeArts Repo | 华为云代码仓库 |
 | 流水线 | CodeArts Pipeline | 华为云 CI/CD 流水线 |
